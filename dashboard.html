@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hospital Management System</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header id="main-header">
+    <div class="header-content">
+      <h1 id="header-title">🏥 Hospital Dashboard</h1>
+      <div class="user-info">
+        <span id="user-name">Welcome</span>
+        <span id="user-role" class="role-badge"></span>
+      </div>
+    </div>
+    <a href="login.html" class="logout-btn" onclick="logout()">Logout</a>
+  </header>
+
+  <div class="dashboard">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <ul id="sidebar-menu">
+        <!-- Dynamic menu items will be inserted here -->
+      </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="content" id="main-content">
+      <div id="welcome-section">
+        <h2 id="welcome-msg">Welcome</h2>
+        <p id="subtitle" class="subtitle">Manage hospital staff, patients, and schedules efficiently.</p>
+      </div>
+
+      <!-- Role-specific Stats cards -->
+      <div class="cards" id="stats-cards">
+        <!-- Dynamic cards will be inserted here based on role -->
+      </div>
+
+      <!-- Dynamic Content Sections -->
+      <div id="dynamic-content">
+        <!-- Role-specific content will be inserted here -->
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // User data and role management
+    let currentUser = null;
+    let userRole = null;
+
+    // Role-specific configurations
+    const roleConfigs = {
+      staff: {
+        title: "Hospital Staff Dashboard",
+        color: "#2563eb",
+        sidebar: [
+          { icon: "🏠", text: "Overview", id: "overview" },
+          { icon: "🧑‍⚕️", text: "Doctors", id: "doctors" },
+          { icon: "👩‍⚕️", text: "Nurses", id: "nurses" },
+          { icon: "🧍", text: "Patients", id: "patients" },
+          { icon: "📅", text: "Appointments", id: "appointments" },
+          { icon: "📊", text: "Reports", id: "reports" },
+          { icon: "⚙️", text: "Settings", id: "settings" }
+        ],
+        stats: [
+          { title: "Total Doctors", value: "25", icon: "👨‍⚕️" },
+          { title: "Total Nurses", value: "40", icon: "👩‍⚕️" },
+          { title: "Active Patients", value: "120", icon: "🧍" },
+          { title: "Appointments Today", value: "32", icon: "📅" }
+        ],
+        subtitle: "Manage hospital operations, staff, and patient care efficiently."
+      },
+      doctor: {
+        title: "Doctor Dashboard",
+        color: "#059669",
+        sidebar: [
+          { icon: "🏠", text: "Overview", id: "overview" },
+          { icon: "👥", text: "My Patients", id: "patients" },
+          { icon: "📅", text: "Schedule", id: "schedule" },
+          { icon: "📋", text: "Medical Records", id: "records" },
+          { icon: "💊", text: "Prescriptions", id: "prescriptions" },
+          { icon: "📊", text: "Statistics", id: "stats" },
+          { icon: "⚙️", text: "Profile", id: "profile" }
+        ],
+        stats: [
+          { title: "Today's Appointments", value: "8", icon: "📅" },
+          { title: "Active Patients", value: "45", icon: "👥" },
+          { title: "Pending Prescriptions", value: "12", icon: "💊" },
+          { title: "This Month's Cases", value: "156", icon: "📋" }
+        ],
+        subtitle: "Manage your patients, schedule, and medical practice efficiently."
+      },
+      nurse: {
+        title: "Nurse Dashboard",
+        color: "#dc2626",
+        sidebar: [
+          { icon: "🏠", text: "Overview", id: "overview" },
+          { icon: "👥", text: "Patient Care", id: "patients" },
+          { icon: "📅", text: "Shift Schedule", id: "schedule" },
+          { icon: "💉", text: "Medications", id: "medications" },
+          { icon: "📋", text: "Vital Signs", id: "vitals" },
+          { icon: "🚨", text: "Alerts", id: "alerts" },
+          { icon: "⚙️", text: "Profile", id: "profile" }
+        ],
+        stats: [
+          { title: "Patients Under Care", value: "15", icon: "👥" },
+          { title: "Medications Due", value: "8", icon: "💉" },
+          { title: "Vital Checks Pending", value: "5", icon: "📋" },
+          { title: "Shift Hours Today", value: "8h", icon: "⏰" }
+        ],
+        subtitle: "Provide excellent patient care and manage your nursing duties."
+      },
+      patient: {
+        title: "Patient Portal",
+        color: "#7c3aed",
+        sidebar: [
+          { icon: "🏠", text: "Dashboard", id: "overview" },
+          { icon: "👨‍⚕️", text: "My Doctor", id: "doctor" },
+          { icon: "📅", text: "Appointments", id: "appointments" },
+          { icon: "💊", text: "Medications", id: "medications" },
+          { icon: "📋", text: "Medical Records", id: "records" },
+          { icon: "💳", text: "Billing", id: "billing" },
+          { icon: "⚙️", text: "Profile", id: "profile" }
+        ],
+        stats: [
+          { title: "Next Appointment", value: "Tomorrow", icon: "📅" },
+          { title: "Active Medications", value: "3", icon: "💊" },
+          { title: "Recent Visits", value: "5", icon: "🏥" },
+          { title: "Health Score", value: "85%", icon: "❤️" }
+        ],
+        subtitle: "Access your medical information and manage your healthcare."
+      }
+    };
+
+    // Initialize dashboard
+    function initializeDashboard() {
+      // Check login status
+      const userData = localStorage.getItem("loggedInUser") || sessionStorage.getItem("loggedInUser");
+      
+      if (!userData) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        currentUser = JSON.parse(userData);
+        userRole = currentUser.role;
+        
+        // Update header
+        updateHeader();
+        
+        // Update sidebar
+        updateSidebar();
+        
+        // Update content
+        updateContent();
+        
+        // Apply role-specific styling
+        applyRoleStyling();
+        
+      } catch (error) {
+        console.error("Error parsing user data:", error);
+        window.location.href = "login.html";
+      }
+    }
+
+    function updateHeader() {
+      const config = roleConfigs[userRole];
+      document.getElementById("header-title").textContent = config.title;
+      document.getElementById("user-name").textContent = currentUser.name;
+      document.getElementById("user-role").textContent = userRole.charAt(0).toUpperCase() + userRole.slice(1);
+    }
+
+    function updateSidebar() {
+      const config = roleConfigs[userRole];
+      const sidebarMenu = document.getElementById("sidebar-menu");
+      
+      sidebarMenu.innerHTML = config.sidebar.map(item => 
+        `<li><a href="#" onclick="showSection('${item.id}')">${item.icon} ${item.text}</a></li>`
+      ).join('');
+    }
+
+    function updateContent() {
+      const config = roleConfigs[userRole];
+      
+      // Update welcome section
+      document.getElementById("welcome-msg").textContent = `Welcome, ${currentUser.name}`;
+      document.getElementById("subtitle").textContent = config.subtitle;
+      
+      // Update stats cards
+      updateStatsCards();
+      
+      // Update dynamic content
+      updateDynamicContent();
+    }
+
+    function updateStatsCards() {
+      const config = roleConfigs[userRole];
+      const statsContainer = document.getElementById("stats-cards");
+      
+      statsContainer.innerHTML = config.stats.map(stat => 
+        `<div class="card">
+          <div class="card-icon">${stat.icon}</div>
+          <h3>${stat.title}</h3>
+          <p>${stat.value}</p>
+        </div>`
+      ).join('');
+    }
+
+    function updateDynamicContent() {
+      const contentContainer = document.getElementById("dynamic-content");
+      
+      switch(userRole) {
+        case 'staff':
+          contentContainer.innerHTML = getStaffContent();
+          break;
+        case 'doctor':
+          contentContainer.innerHTML = getDoctorContent();
+          break;
+        case 'nurse':
+          contentContainer.innerHTML = getNurseContent();
+          break;
+        case 'patient':
+          contentContainer.innerHTML = getPatientContent();
+          break;
+      }
+    }
+
+    function getStaffContent() {
+      return `
+        <section>
+          <h3>👨‍⚕️ Doctors</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Specialization</th>
+                <th>Contact</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Dr. Prakash Kharel</td>
+                <td>Cardiologist</td>
+                <td>pkharel@hospital.org</td>
+                <td><span class="status active">Active</span></td>
+              </tr>
+              <tr>
+                <td>Dr. Upendra Devkota</td>
+                <td>Neurologist</td>
+                <td>udevkota@hospital.org</td>
+                <td><span class="status active">Active</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>👩‍⚕️ Nurses</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Shift</th>
+                <th>Contact</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Nurse Ashrita Rijal</td>
+                <td>Morning</td>
+                <td>ashrijal@hospital.org</td>
+                <td><span class="status active">On Duty</span></td>
+              </tr>
+              <tr>
+                <td>Nurse Rinky Ghimire</td>
+                <td>Night</td>
+                <td>rghimire@hospital.org</td>
+                <td><span class="status off">Off Duty</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>📅 Today's Appointments</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Anna White</td>
+                <td>Dr. Upendra Devkota</td>
+                <td>10:00 AM</td>
+                <td><span class="status confirmed">Confirmed</span></td>
+              </tr>
+              <tr>
+                <td>David Clark</td>
+                <td>Dr. Prakash Kharel</td>
+                <td>02:00 PM</td>
+                <td><span class="status pending">Pending</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    function getDoctorContent() {
+      return `
+        <section>
+          <h3>👥 My Patients</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient Name</th>
+                <th>Age</th>
+                <th>Condition</th>
+                <th>Last Visit</th>
+                <th>Next Appointment</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>John Smith</td>
+                <td>45</td>
+                <td>Hypertension</td>
+                <td>2025-01-15</td>
+                <td>2025-01-25</td>
+              </tr>
+              <tr>
+                <td>Sarah Johnson</td>
+                <td>32</td>
+                <td>Diabetes</td>
+                <td>2025-01-10</td>
+                <td>2025-01-20</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>📅 Today's Schedule</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Patient</th>
+                <th>Type</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>09:00 AM</td>
+                <td>Michael Brown</td>
+                <td>Consultation</td>
+                <td><span class="status confirmed">Confirmed</span></td>
+              </tr>
+              <tr>
+                <td>11:00 AM</td>
+                <td>Emily Davis</td>
+                <td>Follow-up</td>
+                <td><span class="status confirmed">Confirmed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    function getNurseContent() {
+      return `
+        <section>
+          <h3>👥 Patients Under Care</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient Name</th>
+                <th>Room</th>
+                <th>Condition</th>
+                <th>Medications</th>
+                <th>Last Check</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Robert Wilson</td>
+                <td>Room 201</td>
+                <td>Post-surgery</td>
+                <td>Pain relief</td>
+                <td>2 hours ago</td>
+              </tr>
+              <tr>
+                <td>Lisa Anderson</td>
+                <td>Room 205</td>
+                <td>Recovery</td>
+                <td>Antibiotics</td>
+                <td>1 hour ago</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>💉 Medication Schedule</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Medication</th>
+                <th>Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Robert Wilson</td>
+                <td>Morphine 10mg</td>
+                <td>08:00 AM</td>
+                <td><span class="status completed">Completed</span></td>
+              </tr>
+              <tr>
+                <td>Lisa Anderson</td>
+                <td>Amoxicillin 500mg</td>
+                <td>10:00 AM</td>
+                <td><span class="status pending">Pending</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    function getPatientContent() {
+      return `
+        <section>
+          <h3>👨‍⚕️ My Doctor</h3>
+          <div class="doctor-info">
+            <div class="doctor-card">
+              <h4>Dr. Sarah Johnson</h4>
+              <p>Specialization: Internal Medicine</p>
+              <p>Contact: dr.johnson@hospital.org</p>
+              <p>Next Appointment: Tomorrow at 2:00 PM</p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>💊 Current Medications</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Medication</th>
+                <th>Dosage</th>
+                <th>Frequency</th>
+                <th>Next Dose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Metformin</td>
+                <td>500mg</td>
+                <td>Twice daily</td>
+                <td>8:00 PM today</td>
+              </tr>
+              <tr>
+                <td>Lisinopril</td>
+                <td>10mg</td>
+                <td>Once daily</td>
+                <td>Tomorrow 8:00 AM</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section>
+          <h3>📅 Upcoming Appointments</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Doctor</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2025-01-20</td>
+                <td>2:00 PM</td>
+                <td>Dr. Sarah Johnson</td>
+                <td>Follow-up</td>
+              </tr>
+              <tr>
+                <td>2025-02-15</td>
+                <td>10:00 AM</td>
+                <td>Dr. Sarah Johnson</td>
+                <td>Annual Checkup</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      `;
+    }
+
+    function applyRoleStyling() {
+      const config = roleConfigs[userRole];
+      const header = document.getElementById("main-header");
+      const sidebar = document.getElementById("sidebar");
+      
+      header.style.background = config.color;
+      sidebar.style.background = config.color;
+      
+      // Update CSS custom properties for role-specific colors
+      document.documentElement.style.setProperty('--role-color', config.color);
+    }
+
+    function showSection(sectionId) {
+      // This function can be expanded to show different sections
+      console.log(`Showing section: ${sectionId}`);
+    }
+
+    function logout() {
+      localStorage.removeItem("loggedInUser");
+      localStorage.removeItem("rememberMe");
+      sessionStorage.removeItem("loggedInUser");
+      window.location.href = "login.html";
+    }
+
+    // Initialize dashboard when page loads
+    document.addEventListener('DOMContentLoaded', initializeDashboard);
+  </script>
+</body>
+</html>

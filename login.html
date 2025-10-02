@@ -50,13 +50,23 @@
         <strong>Staff:</strong> staff@hospital.org / staff123
       </div>
       <div class="credential-section">
-        <strong>Doctor:</strong> doctor@hospital.org / doctor123
+        <strong>Doctors:</strong> 
+        <br>• pkharel@hospital.org / doctor123 (Cardiologist)
+        <br>• udevkota@hospital.org / doctor123 (Neurologist)
+        <br>• sjohnson@hospital.org / doctor123 (Internal Medicine)
+        <br>• mbrown@hospital.org / doctor123 (Pediatrician)
+        <br>• edavis@hospital.org / doctor123 (Dermatologist)
       </div>
       <div class="credential-section">
-        <strong>Nurse:</strong> nurse@hospital.org / nurse123
+        <strong>Nurses:</strong> 
+        <br>• ashrijal@hospital.org / nurse123
+        <br>• rghimire@hospital.org / nurse123
       </div>
       <div class="credential-section">
-        <strong>Patient:</strong> patient@hospital.org / patient123
+        <strong>Patients:</strong> 
+        <br>• patient@hospital.org / patient123 (Michael Brown)
+        <br>• patient2@hospital.org / patient123 (Jolame Smith)
+        <br>• patient3@hospital.org / patient123 (Margaret Wilson)
       </div>
     </div>
     
@@ -68,9 +78,16 @@
     // Demo user database (replace with real backend)
     const userDatabase = {
       'staff@hospital.org': { password: 'staff123', role: 'staff', name: 'John Smith' },
-      'doctor@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Sarah Johnson' },
-      'nurse@hospital.org': { password: 'nurse123', role: 'nurse', name: 'Emily Davis' },
-      'patient@hospital.org': { password: 'patient123', role: 'patient', name: 'Michael Brown' }
+      'pkharel@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Prakash Kharel', doctorId: 'dr-prakash', specialization: 'Cardiologist' },
+      'udevkota@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Upendra Devkota', doctorId: 'dr-upendra', specialization: 'Neurologist' },
+      'sjohnson@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Sarah Johnson', doctorId: 'dr-sarah', specialization: 'Internal Medicine' },
+      'mbrown@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Michael Brown', doctorId: 'dr-michael', specialization: 'Pediatrician' },
+      'edavis@hospital.org': { password: 'doctor123', role: 'doctor', name: 'Dr. Emily Davis', doctorId: 'dr-emily', specialization: 'Dermatologist' },
+      'ashrijal@hospital.org': { password: 'nurse123', role: 'nurse', name: 'Nurse Ashrita Rijal' },
+      'rghimire@hospital.org': { password: 'nurse123', role: 'nurse', name: 'Nurse Rinky Ghimire' },
+      'patient@hospital.org': { password: 'patient123', role: 'patient', name: 'Michael Brown' },
+      'patient2@hospital.org': { password: 'patient123', role: 'patient', name: 'Jolame Smith' },
+      'patient3@hospital.org': { password: 'patient123', role: 'patient', name: 'Margaret Wilson' }
     };
 
     function loginUser(event) {
@@ -121,6 +138,8 @@
         email: email,
         role: user.role,
         name: user.name,
+        doctorId: user.doctorId || null,
+        specialization: user.specialization || null,
         loginTime: new Date().toISOString(),
         rememberMe: rememberMe
       };

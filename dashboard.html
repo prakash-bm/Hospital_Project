@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Hospital Management System</title>
+  <title>Pakenham Hospital Management System</title>
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
@@ -120,7 +120,7 @@
           { icon: "📅", text: "Appointments", id: "appointments" },
           { icon: "💊", text: "Medications", id: "medications" },
           { icon: "📋", text: "Medical Records", id: "records" },
-          { icon: "💳", text: "Billing", id: "billing" },
+          { icon: "💳", text: "Billing & Payments", id: "billing" },
           { icon: "⚙️", text: "Profile", id: "profile" }
         ],
         stats: [
@@ -286,31 +286,88 @@
         </section>
 
         <section>
-          <h3>📅 Today's Appointments</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Patient</th>
-                <th>Doctor</th>
-                <th>Time</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Anna White</td>
-                <td>Dr. Upendra Devkota</td>
-                <td>10:00 AM</td>
-                <td><span class="status confirmed">Confirmed</span></td>
-              </tr>
-              <tr>
-                <td>David Clark</td>
-                <td>Dr. Prakash Kharel</td>
-                <td>02:00 PM</td>
-                <td><span class="status pending">Pending</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <h3>📅 Appointment Management</h3>
+          <div class="appointment-controls">
+            <div class="view-toggle">
+              <button onclick="switchView('list')" id="listViewBtn" class="view-btn active">List View</button>
+              <button onclick="switchView('calendar')" id="calendarViewBtn" class="view-btn">Monthly Calendar</button>
+            </div>
+            
+            <div class="appointment-filters">
+              <input type="date" id="staffDatePicker" onchange="filterStaffAppointments()" placeholder="Select Date">
+              <select id="staffDateFilter" onchange="filterStaffAppointments()">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="tomorrow">Tomorrow</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+              </select>
+              <select id="staffStatusFilter" onchange="filterStaffAppointments()">
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+          </div>
+          
+          <div id="listView">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Type</th>
+                  <th>Staff Approval</th>
+                  <th>Doctor Approval</th>
+                  <th>Nurse Approval</th>
+                  <th>Overall Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="staffAppointmentsTable">
+                <!-- Appointments will be loaded here -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div id="calendarView" style="display: none;">
+            <div class="calendar-header">
+              <button onclick="changeMonth(-1)" class="month-nav">‹ Previous</button>
+              <h4 id="currentMonth"></h4>
+              <button onclick="changeMonth(1)" class="month-nav">Next ›</button>
+            </div>
+            <div id="calendarGrid" class="calendar-grid">
+              <!-- Calendar will be generated here -->
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>👥 Patient Details</h3>
+          <div id="patientDetailsSection" style="display: none;">
+            <div class="patient-details-card">
+              <div class="patient-header">
+                <h4 id="patientDetailsName">Patient Information</h4>
+                <button onclick="closePatientDetails()" class="close-btn">×</button>
+              </div>
+              <div id="patientDetailsContent">
+                <!-- Patient details will be loaded here -->
+              </div>
+            </div>
+          </div>
+          
+          <div class="patients-list">
+            <div class="patient-search">
+              <input type="text" id="patientSearch" placeholder="Search patients..." onkeyup="searchPatients()">
+            </div>
+            <div id="patientsGrid" class="patients-grid">
+              <!-- Patients will be loaded here -->
+            </div>
+          </div>
         </section>
       `;
     }
@@ -318,62 +375,129 @@
     function getDoctorContent() {
       return `
         <section>
-          <h3>👥 My Patients</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Patient Name</th>
-                <th>Age</th>
-                <th>Condition</th>
-                <th>Last Visit</th>
-                <th>Next Appointment</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>John Smith</td>
-                <td>45</td>
-                <td>Hypertension</td>
-                <td>2025-01-15</td>
-                <td>2025-01-25</td>
-              </tr>
-              <tr>
-                <td>Sarah Johnson</td>
-                <td>32</td>
-                <td>Diabetes</td>
-                <td>2025-01-10</td>
-                <td>2025-01-20</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3>📅 My Appointments</h3>
+          <div class="appointment-controls">
+            <div class="view-toggle">
+              <button onclick="switchDoctorView('list')" id="doctorListViewBtn" class="view-btn active">List View</button>
+              <button onclick="switchDoctorView('calendar')" id="doctorCalendarViewBtn" class="view-btn">Monthly Calendar</button>
+            </div>
+            
+            <div class="appointment-filters">
+              <input type="date" id="doctorDatePicker" onchange="filterDoctorAppointments()" placeholder="Select Date">
+              <select id="doctorDateFilter" onchange="filterDoctorAppointments()">
+                <option value="all">All Dates</option>
+                <option value="today">Today</option>
+                <option value="tomorrow">Tomorrow</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+              </select>
+              <select id="doctorStatusFilter" onchange="filterDoctorAppointments()">
+                <option value="all">All Status</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="in-progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          </div>
+          
+          <div id="doctorListView">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Patient</th>
+                  <th>Type</th>
+                  <th>Symptoms</th>
+                  <th>Staff Approval</th>
+                  <th>My Approval</th>
+                  <th>Nurse Status</th>
+                  <th>Overall Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="doctorAppointmentsTable">
+                <!-- Appointments will be loaded here -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div id="doctorCalendarView" style="display: none;">
+            <div class="calendar-header">
+              <button onclick="changeDoctorMonth(-1)" class="month-nav">‹ Previous</button>
+              <h4 id="doctorCurrentMonth"></h4>
+              <button onclick="changeDoctorMonth(1)" class="month-nav">Next ›</button>
+            </div>
+            <div id="doctorCalendarGrid" class="calendar-grid">
+              <!-- Calendar will be generated here -->
+            </div>
+          </div>
         </section>
 
         <section>
-          <h3>📅 Today's Schedule</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Patient</th>
-                <th>Type</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>09:00 AM</td>
-                <td>Michael Brown</td>
-                <td>Consultation</td>
-                <td><span class="status confirmed">Confirmed</span></td>
-              </tr>
-              <tr>
-                <td>11:00 AM</td>
-                <td>Emily Davis</td>
-                <td>Follow-up</td>
-                <td><span class="status confirmed">Confirmed</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <h3>🩺 Treatment Management</h3>
+          <div id="treatmentSection" style="display: none;">
+            <div class="treatment-form">
+              <h4 id="treatmentPatientName">Patient Treatment</h4>
+              <form id="treatmentForm" onsubmit="return saveTreatment(event)">
+                <input type="hidden" id="treatmentAppointmentId">
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="diagnosis">Diagnosis:</label>
+                    <textarea id="diagnosis" rows="3" placeholder="Enter diagnosis..." required></textarea>
+                  </div>
+                  <div class="form-group">
+                    <label for="treatmentNotes">Treatment Notes:</label>
+                    <textarea id="treatmentNotes" rows="3" placeholder="Enter treatment details..." required></textarea>
+                  </div>
+                </div>
+                
+                <div class="form-group">
+                  <label for="prescription">Prescription:</label>
+                  <textarea id="prescription" rows="4" placeholder="Enter medications and dosages..." required></textarea>
+                </div>
+                
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="followUpDate">Follow-up Date:</label>
+                    <input type="date" id="followUpDate" min="${new Date().toISOString().split('T')[0]}">
+                  </div>
+                  <div class="form-group">
+                    <label for="billAmount">Bill Amount ($):</label>
+                    <input type="number" id="billAmount" placeholder="0.00" step="0.01" min="0" required>
+                  </div>
+                </div>
+                
+                <div class="treatment-actions">
+                  <button type="submit" class="save-treatment-btn">Save Treatment</button>
+                  <button type="button" onclick="closeTreatmentForm()" class="cancel-btn">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>👥 My Patients History</h3>
+          <div id="patientHistoryTable">
+            <table>
+              <thead>
+                <tr>
+                  <th>Patient Name</th>
+                  <th>Last Visit</th>
+                  <th>Diagnosis</th>
+                  <th>Treatment</th>
+                  <th>Next Follow-up</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="patientHistoryBody">
+                <!-- Patient history will be loaded here -->
+              </tbody>
+            </table>
+          </div>
         </section>
       `;
     }
@@ -412,6 +536,122 @@
         </section>
 
         <section>
+          <h3>📅 Appointment Schedule</h3>
+          <div class="appointment-controls">
+            <div class="view-toggle">
+              <button onclick="switchNurseView('list')" id="nurseListViewBtn" class="view-btn active">List View</button>
+              <button onclick="switchNurseView('calendar')" id="nurseCalendarViewBtn" class="view-btn">Monthly Calendar</button>
+            </div>
+            
+            <div class="appointment-filters">
+              <input type="date" id="nurseDatePicker" onchange="filterNurseAppointments()" placeholder="Select Date">
+              <select id="nurseDateFilter" onchange="filterNurseAppointments()">
+                <option value="today">Today</option>
+                <option value="tomorrow">Tomorrow</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+              </select>
+            </div>
+          </div>
+          
+          <div id="nurseListView">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Patient</th>
+                  <th>Doctor</th>
+                  <th>Type</th>
+                  <th>Staff Approval</th>
+                  <th>Doctor Approval</th>
+                  <th>My Approval</th>
+                  <th>Pre-Checkup</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="nurseAppointmentsTable">
+                <!-- Appointments will be loaded here -->
+              </tbody>
+            </table>
+          </div>
+          
+          <div id="nurseCalendarView" style="display: none;">
+            <div class="calendar-header">
+              <button onclick="changeNurseMonth(-1)" class="month-nav">‹ Previous</button>
+              <h4 id="nurseCurrentMonth"></h4>
+              <button onclick="changeNurseMonth(1)" class="month-nav">Next ›</button>
+            </div>
+            <div id="nurseCalendarGrid" class="calendar-grid">
+              <!-- Calendar will be generated here -->
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>🩺 Pre-Checkup Form</h3>
+          <div id="preCheckupSection" style="display: none;">
+            <div class="pre-checkup-form">
+              <h4 id="preCheckupPatientName">Patient Pre-Checkup</h4>
+              <form id="preCheckupForm" onsubmit="return savePreCheckup(event)">
+                <input type="hidden" id="preCheckupAppointmentId">
+                
+                <div class="vital-signs">
+                  <h5>Vital Signs</h5>
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="bloodPressure">Blood Pressure:</label>
+                      <input type="text" id="bloodPressure" placeholder="120/80 mmHg">
+                    </div>
+                    <div class="form-group">
+                      <label for="heartRate">Heart Rate:</label>
+                      <input type="number" id="heartRate" placeholder="72 bpm">
+                    </div>
+                  </div>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="temperature">Temperature:</label>
+                      <input type="number" id="temperature" placeholder="98.6°F" step="0.1">
+                    </div>
+                    <div class="form-group">
+                      <label for="weight">Weight (kg):</label>
+                      <input type="number" id="weight" placeholder="70" step="0.1">
+                    </div>
+                  </div>
+                  
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label for="height">Height (cm):</label>
+                      <input type="number" id="height" placeholder="170">
+                    </div>
+                    <div class="form-group">
+                      <label for="oxygenSaturation">Oxygen Saturation:</label>
+                      <input type="number" id="oxygenSaturation" placeholder="98%" max="100">
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="form-group">
+                  <label for="nurseNotes">Nurse Notes:</label>
+                  <textarea id="nurseNotes" rows="3" placeholder="Any observations or patient concerns..."></textarea>
+                </div>
+                
+                <div class="form-group">
+                  <label for="allergies">Known Allergies:</label>
+                  <textarea id="allergies" rows="2" placeholder="List any known allergies..."></textarea>
+                </div>
+                
+                <div class="pre-checkup-actions">
+                  <button type="submit" class="save-checkup-btn">Complete Pre-Checkup</button>
+                  <button type="button" onclick="closePreCheckupForm()" class="cancel-btn">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section>
           <h3>💉 Medication Schedule</h3>
           <table>
             <thead>
@@ -444,13 +684,123 @@
     function getPatientContent() {
       return `
         <section>
-          <h3>👨‍⚕️ My Doctor</h3>
-          <div class="doctor-info">
+          <h3>📅 Book New Appointment</h3>
+          <div class="booking-form">
+            <form id="appointmentForm" onsubmit="return bookAppointment(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="doctorSelect">Select Doctor:</label>
+                  <select id="doctorSelect" required onchange="updateAvailableSlots()">
+                    <option value="">Choose a doctor</option>
+                    <option value="dr-prakash">Dr. Prakash Kharel - Cardiologist</option>
+                    <option value="dr-upendra">Dr. Upendra Devkota - Neurologist</option>
+                    <option value="dr-sarah">Dr. Sarah Johnson - Internal Medicine</option>
+                    <option value="dr-michael">Dr. Michael Brown - Pediatrician</option>
+                    <option value="dr-emily">Dr. Emily Davis - Dermatologist</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="appointmentDate">Select Date:</label>
+                  <input type="date" id="appointmentDate" required onchange="updateAvailableSlots()" min="${new Date().toISOString().split('T')[0]}">
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label for="timeSlot">Available Time Slots:</label>
+                <div id="timeSlots" class="time-slots">
+                  <p class="no-slots">Please select a doctor and date first</p>
+                </div>
+              </div>
+              
+              <div class="form-group">
+                <label for="appointmentType">Appointment Type:</label>
+                <select id="appointmentType" required>
+                  <option value="">Select type</option>
+                  <option value="consultation">General Consultation</option>
+                  <option value="follow-up">Follow-up Visit</option>
+                  <option value="emergency">Emergency</option>
+                  <option value="checkup">Regular Checkup</option>
+                </select>
+              </div>
+              
+              <div class="form-group">
+                <label for="symptoms">Symptoms/Reason for Visit:</label>
+                <textarea id="symptoms" rows="3" placeholder="Briefly describe your symptoms or reason for the visit"></textarea>
+              </div>
+              
+              <button type="submit" class="book-btn">Book Appointment</button>
+            </form>
+          </div>
+        </section>
+
+        <section>
+          <h3>📅 My Appointments</h3>
+          <div id="patientAppointments">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Doctor</th>
+                  <th>Type</th>
+                  <th>Approval Status</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsTableBody">
+                <!-- Appointments will be loaded here -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section>
+          <h3>👨‍⚕️ Available Doctors</h3>
+          <div class="doctors-grid">
             <div class="doctor-card">
+              <div class="doctor-avatar">👨‍⚕️</div>
+              <h4>Dr. Prakash Kharel</h4>
+              <p class="specialization">Cardiologist</p>
+              <p class="experience">15+ years experience</p>
+              <p class="rating">⭐⭐⭐⭐⭐ 4.9/5</p>
+              <button onclick="selectDoctor('dr-prakash')" class="select-doctor-btn">Select Doctor</button>
+            </div>
+            
+            <div class="doctor-card">
+              <div class="doctor-avatar">👨‍⚕️</div>
+              <h4>Dr. Upendra Devkota</h4>
+              <p class="specialization">Neurologist</p>
+              <p class="experience">12+ years experience</p>
+              <p class="rating">⭐⭐⭐⭐⭐ 4.8/5</p>
+              <button onclick="selectDoctor('dr-upendra')" class="select-doctor-btn">Select Doctor</button>
+            </div>
+            
+            <div class="doctor-card">
+              <div class="doctor-avatar">👩‍⚕️</div>
               <h4>Dr. Sarah Johnson</h4>
-              <p>Specialization: Internal Medicine</p>
-              <p>Contact: dr.johnson@hospital.org</p>
-              <p>Next Appointment: Tomorrow at 2:00 PM</p>
+              <p class="specialization">Internal Medicine</p>
+              <p class="experience">10+ years experience</p>
+              <p class="rating">⭐⭐⭐⭐⭐ 4.7/5</p>
+              <button onclick="selectDoctor('dr-sarah')" class="select-doctor-btn">Select Doctor</button>
+            </div>
+            
+            <div class="doctor-card">
+              <div class="doctor-avatar">👨‍⚕️</div>
+              <h4>Dr. Michael Brown</h4>
+              <p class="specialization">Pediatrician</p>
+              <p class="experience">8+ years experience</p>
+              <p class="rating">⭐⭐⭐⭐⭐ 4.9/5</p>
+              <button onclick="selectDoctor('dr-michael')" class="select-doctor-btn">Select Doctor</button>
+            </div>
+            
+            <div class="doctor-card">
+              <div class="doctor-avatar">👩‍⚕️</div>
+              <h4>Dr. Emily Davis</h4>
+              <p class="specialization">Dermatologist</p>
+              <p class="experience">7+ years experience</p>
+              <p class="rating">⭐⭐⭐⭐⭐ 4.6/5</p>
+              <button onclick="selectDoctor('dr-emily')" class="select-doctor-btn">Select Doctor</button>
             </div>
           </div>
         </section>
@@ -484,31 +834,35 @@
         </section>
 
         <section>
-          <h3>📅 Upcoming Appointments</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Doctor</th>
-                <th>Type</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>2025-01-20</td>
-                <td>2:00 PM</td>
-                <td>Dr. Sarah Johnson</td>
-                <td>Follow-up</td>
-              </tr>
-              <tr>
-                <td>2025-02-15</td>
-                <td>10:00 AM</td>
-                <td>Dr. Sarah Johnson</td>
-                <td>Annual Checkup</td>
-              </tr>
-            </tbody>
-          </table>
+          <h3>💳 Billing & Payments</h3>
+          <div class="billing-summary">
+            <div class="bill-card">
+              <h4>Outstanding Balance</h4>
+              <p class="amount outstanding" id="outstandingAmount">$0.00</p>
+            </div>
+            <div class="bill-card">
+              <h4>Total Paid</h4>
+              <p class="amount paid" id="totalPaid">$0.00</p>
+            </div>
+          </div>
+          
+          <div class="billing-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Service</th>
+                  <th>Doctor</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="billingTableBody">
+                <!-- Bills will be loaded here -->
+              </tbody>
+            </table>
+          </div>
         </section>
       `;
     }
@@ -537,8 +891,1225 @@
       window.location.href = "login.html";
     }
 
+    // Booking system data and functions
+    const doctorSchedules = {
+      'dr-prakash': {
+        name: 'Dr. Prakash Kharel',
+        specialization: 'Cardiologist',
+        availableSlots: ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00']
+      },
+      'dr-upendra': {
+        name: 'Dr. Upendra Devkota',
+        specialization: 'Neurologist',
+        availableSlots: ['08:00', '09:00', '10:00', '13:00', '14:00', '15:00']
+      },
+      'dr-sarah': {
+        name: 'Dr. Sarah Johnson',
+        specialization: 'Internal Medicine',
+        availableSlots: ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00']
+      },
+      'dr-michael': {
+        name: 'Dr. Michael Brown',
+        specialization: 'Pediatrician',
+        availableSlots: ['08:00', '09:00', '10:00', '11:00', '14:00', '15:00']
+      },
+      'dr-emily': {
+        name: 'Dr. Emily Davis',
+        specialization: 'Dermatologist',
+        availableSlots: ['10:00', '11:00', '13:00', '14:00', '15:00', '16:00']
+      }
+    };
+
+    let selectedTimeSlot = null;
+
+    function updateAvailableSlots() {
+      const doctorSelect = document.getElementById('doctorSelect');
+      const dateInput = document.getElementById('appointmentDate');
+      const timeSlotsContainer = document.getElementById('timeSlots');
+      
+      if (!doctorSelect.value || !dateInput.value) {
+        timeSlotsContainer.innerHTML = '<p class="no-slots">Please select a doctor and date first</p>';
+        return;
+      }
+
+      const doctor = doctorSchedules[doctorSelect.value];
+      const selectedDate = dateInput.value;
+      
+      // Get existing bookings for this doctor and date
+      const existingBookings = getBookingsForDoctorAndDate(doctorSelect.value, selectedDate);
+      const bookedSlots = existingBookings.map(booking => booking.time);
+      
+      // Generate available time slots
+      const availableSlots = doctor.availableSlots.filter(slot => !bookedSlots.includes(slot));
+      
+      if (availableSlots.length === 0) {
+        timeSlotsContainer.innerHTML = '<p class="no-slots">No available slots for this date. Please choose another date.</p>';
+        return;
+      }
+      
+      timeSlotsContainer.innerHTML = availableSlots.map(slot => 
+        `<button type="button" class="time-slot-btn" onclick="selectTimeSlot('${slot}')">${slot}</button>`
+      ).join('');
+    }
+
+    function selectTimeSlot(time) {
+      // Remove previous selection
+      document.querySelectorAll('.time-slot-btn').forEach(btn => btn.classList.remove('selected'));
+      
+      // Add selection to clicked button
+      event.target.classList.add('selected');
+      selectedTimeSlot = time;
+    }
+
+    function selectDoctor(doctorId) {
+      document.getElementById('doctorSelect').value = doctorId;
+      updateAvailableSlots();
+      
+      // Scroll to booking form
+      document.querySelector('.booking-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function bookAppointment(event) {
+      event.preventDefault();
+      
+      const doctorSelect = document.getElementById('doctorSelect');
+      const dateInput = document.getElementById('appointmentDate');
+      const appointmentType = document.getElementById('appointmentType');
+      const symptoms = document.getElementById('symptoms');
+      
+      if (!selectedTimeSlot) {
+        alert('Please select a time slot');
+        return false;
+      }
+      
+      const appointment = {
+        id: 'apt_' + Date.now(),
+        patientId: currentUser.email,
+        patientName: currentUser.name,
+        doctorId: doctorSelect.value,
+        doctorName: doctorSchedules[doctorSelect.value].name,
+        date: dateInput.value,
+        time: selectedTimeSlot,
+        type: appointmentType.value,
+        symptoms: symptoms.value,
+        status: 'pending',
+        approvalStatus: {
+          staff: 'pending',
+          doctor: 'pending',
+          nurse: 'pending',
+          overall: 'pending'
+        },
+        approvalHistory: [],
+        createdAt: new Date().toISOString()
+      };
+      
+      // Save appointment
+      saveAppointment(appointment);
+      
+      // Reset form
+      document.getElementById('appointmentForm').reset();
+      selectedTimeSlot = null;
+      document.getElementById('timeSlots').innerHTML = '<p class="no-slots">Please select a doctor and date first</p>';
+      
+      // Refresh appointments display
+      loadPatientAppointments();
+      
+      alert('Appointment booked successfully! You will receive a confirmation shortly.');
+      return false;
+    }
+
+    function saveAppointment(appointment) {
+      let appointments = JSON.parse(localStorage.getItem('hospitalAppointments') || '[]');
+      appointments.push(appointment);
+      localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+    }
+
+    function getBookingsForDoctorAndDate(doctorId, date) {
+      const appointments = JSON.parse(localStorage.getItem('hospitalAppointments') || '[]');
+      return appointments.filter(apt => apt.doctorId === doctorId && apt.date === date);
+    }
+
+    function getAllAppointments() {
+      return JSON.parse(localStorage.getItem('hospitalAppointments') || '[]');
+    }
+
+    function getPatientAppointments() {
+      const appointments = getAllAppointments();
+      return appointments.filter(apt => apt.patientId === currentUser.email);
+    }
+
+    function loadPatientAppointments() {
+      const appointments = getPatientAppointments();
+      const tbody = document.getElementById('appointmentsTableBody');
+      
+      if (!tbody) return;
+      
+      if (appointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #6b7280;">No appointments booked yet</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = appointments.map(apt => `
+        <tr>
+          <td>${new Date(apt.date).toLocaleDateString()}</td>
+          <td>${apt.time}</td>
+          <td>${apt.doctorName}</td>
+          <td>${apt.type}</td>
+          <td><span class="status ${apt.approvalStatus?.overall || 'pending'}">${(apt.approvalStatus?.overall || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.overall || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.status}">${apt.status.charAt(0).toUpperCase() + apt.status.slice(1)}</span></td>
+          <td>
+            ${apt.status === 'pending' || apt.status === 'confirmed' ? `<button onclick="cancelAppointment('${apt.id}')" class="cancel-btn">Cancel</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function cancelAppointment(appointmentId) {
+      if (!confirm('Are you sure you want to cancel this appointment?')) return;
+      
+      let appointments = getAllAppointments();
+      appointments = appointments.filter(apt => apt.id !== appointmentId);
+      localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+      
+      loadPatientAppointments();
+      alert('Appointment cancelled successfully.');
+    }
+
+    // Staff appointment management functions
+    function loadStaffAppointments() {
+      const appointments = getAllAppointments();
+      const tbody = document.getElementById('staffAppointmentsTable');
+      
+      if (!tbody) return;
+      
+      if (appointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #6b7280;">No appointments found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = appointments.map(apt => `
+        <tr>
+          <td>${new Date(apt.date).toLocaleDateString()}</td>
+          <td>${apt.time}</td>
+          <td>${apt.patientName}</td>
+          <td>${apt.doctorName}</td>
+          <td>${apt.type}</td>
+          <td><span class="status ${apt.status}">${apt.status.charAt(0).toUpperCase() + apt.status.slice(1)}</span></td>
+          <td>
+            <button onclick="updateAppointmentStatus('${apt.id}', 'confirmed')" class="confirm-btn" ${apt.status === 'confirmed' ? 'disabled' : ''}>Confirm</button>
+            <button onclick="updateAppointmentStatus('${apt.id}', 'cancelled')" class="cancel-btn">Cancel</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterStaffAppointments() {
+      // Implementation for filtering staff appointments
+      loadStaffAppointments();
+    }
+
+    // Doctor appointment management functions
+    function loadDoctorAppointments() {
+      const appointments = getAllAppointments();
+      const doctorId = currentUser.doctorId || getDoctorIdByEmail(currentUser.email);
+      const doctorAppointments = appointments.filter(apt => apt.doctorId === doctorId);
+      
+      const tbody = document.getElementById('doctorAppointmentsTable');
+      
+      if (!tbody) return;
+      
+      if (doctorAppointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #6b7280;">No appointments found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = doctorAppointments.map(apt => `
+        <tr onclick="showPatientDetails('${apt.patientId}', '${apt.id}')" style="cursor: pointer;">
+          <td>${new Date(apt.date).toLocaleDateString()}</td>
+          <td>${apt.time}</td>
+          <td>${apt.patientName}</td>
+          <td>${apt.type}</td>
+          <td>${apt.symptoms || 'Not specified'}</td>
+          <td><span class="status ${apt.approvalStatus?.staff || 'pending'}">${(apt.approvalStatus?.staff || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.staff || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.doctor || 'pending'}">${(apt.approvalStatus?.doctor || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.doctor || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.nurseStatus || 'pending'}">${(apt.nurseStatus || 'pending').charAt(0).toUpperCase() + (apt.nurseStatus || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.overall || 'pending'}">${(apt.approvalStatus?.overall || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.overall || 'pending').slice(1)}</span></td>
+          <td onclick="event.stopPropagation();">
+            ${apt.approvalStatus?.doctor === 'pending' && apt.approvalStatus?.staff === 'approved' ? 
+              `<button onclick="approveAppointment('${apt.id}', 'doctor', 'approved')" class="approve-btn">Approve</button>
+               <button onclick="approveAppointment('${apt.id}', 'doctor', 'rejected')" class="reject-btn">Reject</button>` :
+              apt.approvalStatus?.doctor === 'approved' && apt.nurseStatus === 'completed' ?
+              `<button onclick="startTreatment('${apt.id}')" class="treatment-btn">Treat</button>` :
+              `<span class="approval-status">${apt.approvalStatus?.doctor || 'waiting for staff'}</span>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterDoctorAppointments() {
+      // Implementation for filtering doctor appointments
+      loadDoctorAppointments();
+    }
+
+    function getDoctorIdByEmail(email) {
+      // Simple mapping of doctor emails to IDs
+      const doctorMapping = {
+        'pkharel@hospital.org': 'dr-prakash',
+        'udevkota@hospital.org': 'dr-upendra',
+        'sjohnson@hospital.org': 'dr-sarah',
+        'mbrown@hospital.org': 'dr-michael',
+        'edavis@hospital.org': 'dr-emily'
+      };
+      return doctorMapping[email] || null;
+    }
+
+    // Nurse appointment management functions
+    function loadNurseAppointments() {
+      const appointments = getAllAppointments();
+      let filteredAppointments = appointments;
+      
+      // Apply date filtering
+      const dateFilter = document.getElementById('nurseDateFilter')?.value || 'today';
+      const datePicker = document.getElementById('nurseDatePicker')?.value;
+      
+      if (datePicker) {
+        filteredAppointments = appointments.filter(apt => apt.date === datePicker);
+      } else {
+        const today = new Date().toISOString().split('T')[0];
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        
+        switch(dateFilter) {
+          case 'today':
+            filteredAppointments = appointments.filter(apt => apt.date === today);
+            break;
+          case 'tomorrow':
+            filteredAppointments = appointments.filter(apt => apt.date === tomorrow);
+            break;
+          case 'week':
+            const weekStart = new Date();
+            weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            filteredAppointments = appointments.filter(apt => {
+              const aptDate = new Date(apt.date);
+              return aptDate >= weekStart && aptDate <= weekEnd;
+            });
+            break;
+          case 'month':
+            const monthStart = new Date();
+            monthStart.setDate(1);
+            const monthEnd = new Date(monthStart);
+            monthEnd.setMonth(monthStart.getMonth() + 1);
+            monthEnd.setDate(0);
+            filteredAppointments = appointments.filter(apt => {
+              const aptDate = new Date(apt.date);
+              return aptDate >= monthStart && aptDate <= monthEnd;
+            });
+            break;
+        }
+      }
+      
+      const tbody = document.getElementById('nurseAppointmentsTable');
+      
+      if (!tbody) return;
+      
+      if (filteredAppointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #6b7280;">No appointments found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = filteredAppointments.map(apt => `
+        <tr onclick="showPatientDetails('${apt.patientId}', '${apt.id}')" style="cursor: pointer;">
+          <td>${new Date(apt.date).toLocaleDateString()}</td>
+          <td>${apt.time}</td>
+          <td>${apt.patientName}</td>
+          <td>${apt.doctorName}</td>
+          <td>${apt.type}</td>
+          <td><span class="status ${apt.approvalStatus?.staff || 'pending'}">${(apt.approvalStatus?.staff || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.staff || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.doctor || 'pending'}">${(apt.approvalStatus?.doctor || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.doctor || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.nurse || 'pending'}">${(apt.approvalStatus?.nurse || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.nurse || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.nurseStatus || 'pending'}">${(apt.nurseStatus || 'pending').charAt(0).toUpperCase() + (apt.nurseStatus || 'pending').slice(1)}</span></td>
+          <td onclick="event.stopPropagation();">
+            ${apt.approvalStatus?.nurse === 'pending' && apt.approvalStatus?.doctor === 'approved' ? 
+              `<button onclick="approveAppointment('${apt.id}', 'nurse', 'approved')" class="approve-btn">Approve</button>
+               <button onclick="approveAppointment('${apt.id}', 'nurse', 'rejected')" class="reject-btn">Reject</button>` :
+              apt.approvalStatus?.nurse === 'approved' && apt.nurseStatus !== 'completed' ?
+              `<button onclick="startPreCheckup('${apt.id}')" class="pre-checkup-btn">Pre-Checkup</button>` :
+              apt.nurseStatus === 'completed' ?
+              `<button onclick="transferToDoctor('${apt.id}')" class="transfer-btn">Transfer</button>` :
+              `<span class="approval-status">${apt.approvalStatus?.nurse || 'waiting for doctor'}</span>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filterNurseAppointments() {
+      // Implementation for filtering nurse appointments
+      loadNurseAppointments();
+    }
+
+    function updatePrepNotes(appointmentId, notes) {
+      let appointments = getAllAppointments();
+      const aptIndex = appointments.findIndex(apt => apt.id === appointmentId);
+      if (aptIndex !== -1) {
+        appointments[aptIndex].prepNotes = notes;
+        localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+      }
+    }
+
+    // Approval workflow functions
+    function approveAppointment(appointmentId, role, decision) {
+      let appointments = getAllAppointments();
+      const aptIndex = appointments.findIndex(apt => apt.id === appointmentId);
+      
+      if (aptIndex === -1) return;
+      
+      const appointment = appointments[aptIndex];
+      
+      // Initialize approval status if not exists
+      if (!appointment.approvalStatus) {
+        appointment.approvalStatus = {
+          staff: 'pending',
+          doctor: 'pending',
+          nurse: 'pending',
+          overall: 'pending'
+        };
+      }
+      
+      // Initialize approval history if not exists
+      if (!appointment.approvalHistory) {
+        appointment.approvalHistory = [];
+      }
+      
+      // Update approval status
+      appointment.approvalStatus[role] = decision;
+      
+      // Add to approval history
+      appointment.approvalHistory.push({
+        role: role,
+        decision: decision,
+        timestamp: new Date().toISOString(),
+        approver: currentUser.name
+      });
+      
+      // Calculate overall approval status
+      updateOverallApprovalStatus(appointment);
+      
+      // If rejected by any role, mark overall as rejected
+      if (decision === 'rejected') {
+        appointment.approvalStatus.overall = 'rejected';
+        appointment.status = 'cancelled';
+      }
+      
+      localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+      
+      // Reload the appropriate appointments view
+      if (userRole === 'staff') {
+        loadStaffAppointments();
+      } else if (userRole === 'doctor') {
+        loadDoctorAppointments();
+      } else if (userRole === 'nurse') {
+        loadNurseAppointments();
+      }
+      
+      const actionText = decision === 'approved' ? 'approved' : 'rejected';
+      alert(`Appointment ${actionText} successfully!`);
+    }
+    
+    function updateOverallApprovalStatus(appointment) {
+      const { staff, doctor, nurse } = appointment.approvalStatus;
+      
+      // If any is rejected, overall is rejected
+      if (staff === 'rejected' || doctor === 'rejected' || nurse === 'rejected') {
+        appointment.approvalStatus.overall = 'rejected';
+        return;
+      }
+      
+      // If all are approved, overall is approved
+      if (staff === 'approved' && doctor === 'approved' && nurse === 'approved') {
+        appointment.approvalStatus.overall = 'approved';
+        appointment.status = 'confirmed';
+        return;
+      }
+      
+      // If staff approved and others pending, overall is pending
+      if (staff === 'approved' && (doctor === 'pending' || nurse === 'pending')) {
+        appointment.approvalStatus.overall = 'partial-approval';
+        return;
+      }
+      
+      // Default to pending
+      appointment.approvalStatus.overall = 'pending';
+    }
+
+    // General appointment management functions
+    function updateAppointmentStatus(appointmentId, newStatus) {
+      let appointments = getAllAppointments();
+      const aptIndex = appointments.findIndex(apt => apt.id === appointmentId);
+      
+      if (aptIndex !== -1) {
+        appointments[aptIndex].status = newStatus;
+        localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+        
+        // Reload the appropriate appointments view
+        if (userRole === 'staff') {
+          loadStaffAppointments();
+        } else if (userRole === 'doctor') {
+          loadDoctorAppointments();
+        } else if (userRole === 'patient') {
+          loadPatientAppointments();
+        }
+        
+        alert(`Appointment ${newStatus} successfully!`);
+      }
+    }
+
+    // Treatment management functions
+    function startTreatment(appointmentId) {
+      const appointments = getAllAppointments();
+      const appointment = appointments.find(apt => apt.id === appointmentId);
+      
+      if (!appointment) return;
+      
+      document.getElementById('treatmentPatientName').textContent = `Treatment for ${appointment.patientName}`;
+      document.getElementById('treatmentAppointmentId').value = appointmentId;
+      document.getElementById('treatmentSection').style.display = 'block';
+      
+      // Scroll to treatment form
+      document.getElementById('treatmentSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeTreatmentForm() {
+      document.getElementById('treatmentSection').style.display = 'none';
+      document.getElementById('treatmentForm').reset();
+    }
+
+    function saveTreatment(event) {
+      event.preventDefault();
+      
+      const appointmentId = document.getElementById('treatmentAppointmentId').value;
+      const diagnosis = document.getElementById('diagnosis').value;
+      const treatmentNotes = document.getElementById('treatmentNotes').value;
+      const prescription = document.getElementById('prescription').value;
+      const followUpDate = document.getElementById('followUpDate').value;
+      const billAmount = parseFloat(document.getElementById('billAmount').value);
+      
+      // Update appointment with treatment
+      let appointments = getAllAppointments();
+      const aptIndex = appointments.findIndex(apt => apt.id === appointmentId);
+      
+      if (aptIndex !== -1) {
+        appointments[aptIndex].status = 'completed';
+        appointments[aptIndex].diagnosis = diagnosis;
+        appointments[aptIndex].treatmentNotes = treatmentNotes;
+        appointments[aptIndex].prescription = prescription;
+        appointments[aptIndex].followUpDate = followUpDate;
+        appointments[aptIndex].treatmentDate = new Date().toISOString();
+        
+        localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+        
+        // Create bill
+        createBill(appointments[aptIndex], billAmount);
+        
+        // Close form and refresh
+        closeTreatmentForm();
+        loadDoctorAppointments();
+        loadPatientHistory();
+        
+        alert('Treatment saved successfully and bill generated!');
+      }
+      
+      return false;
+    }
+
+    // Pre-checkup management functions
+    function startPreCheckup(appointmentId) {
+      const appointments = getAllAppointments();
+      const appointment = appointments.find(apt => apt.id === appointmentId);
+      
+      if (!appointment) return;
+      
+      document.getElementById('preCheckupPatientName').textContent = `Pre-Checkup for ${appointment.patientName}`;
+      document.getElementById('preCheckupAppointmentId').value = appointmentId;
+      document.getElementById('preCheckupSection').style.display = 'block';
+      
+      // Scroll to pre-checkup form
+      document.getElementById('preCheckupSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closePreCheckupForm() {
+      document.getElementById('preCheckupSection').style.display = 'none';
+      document.getElementById('preCheckupForm').reset();
+    }
+
+    function savePreCheckup(event) {
+      event.preventDefault();
+      
+      const appointmentId = document.getElementById('preCheckupAppointmentId').value;
+      const vitalSigns = {
+        bloodPressure: document.getElementById('bloodPressure').value,
+        heartRate: document.getElementById('heartRate').value,
+        temperature: document.getElementById('temperature').value,
+        weight: document.getElementById('weight').value,
+        height: document.getElementById('height').value,
+        oxygenSaturation: document.getElementById('oxygenSaturation').value
+      };
+      const nurseNotes = document.getElementById('nurseNotes').value;
+      const allergies = document.getElementById('allergies').value;
+      
+      // Update appointment with pre-checkup data
+      let appointments = getAllAppointments();
+      const aptIndex = appointments.findIndex(apt => apt.id === appointmentId);
+      
+      if (aptIndex !== -1) {
+        appointments[aptIndex].nurseStatus = 'completed';
+        appointments[aptIndex].vitalSigns = vitalSigns;
+        appointments[aptIndex].nurseNotes = nurseNotes;
+        appointments[aptIndex].allergies = allergies;
+        appointments[aptIndex].preCheckupDate = new Date().toISOString();
+        
+        localStorage.setItem('hospitalAppointments', JSON.stringify(appointments));
+        
+        closePreCheckupForm();
+        loadNurseAppointments();
+        
+        alert('Pre-checkup completed successfully! Patient ready for doctor.');
+      }
+      
+      return false;
+    }
+
+    function transferToDoctor(appointmentId) {
+      updateAppointmentStatus(appointmentId, 'in-progress');
+      alert('Patient transferred to doctor successfully!');
+    }
+
+    // Billing management functions
+    function createBill(appointment, amount) {
+      const bill = {
+        id: 'bill_' + Date.now(),
+        appointmentId: appointment.id,
+        patientId: appointment.patientId,
+        patientName: appointment.patientName,
+        doctorName: appointment.doctorName,
+        service: appointment.type,
+        diagnosis: appointment.diagnosis,
+        amount: amount,
+        date: new Date().toISOString(),
+        status: 'unpaid'
+      };
+      
+      let bills = JSON.parse(localStorage.getItem('hospitalBills') || '[]');
+      bills.push(bill);
+      localStorage.setItem('hospitalBills', JSON.stringify(bills));
+    }
+
+    function loadPatientBills() {
+      const bills = JSON.parse(localStorage.getItem('hospitalBills') || '[]');
+      const patientBills = bills.filter(bill => bill.patientId === currentUser.email);
+      
+      const tbody = document.getElementById('billingTableBody');
+      const outstandingEl = document.getElementById('outstandingAmount');
+      const totalPaidEl = document.getElementById('totalPaid');
+      
+      if (!tbody) return;
+      
+      // Calculate totals
+      const outstanding = patientBills.filter(bill => bill.status === 'unpaid').reduce((sum, bill) => sum + bill.amount, 0);
+      const totalPaid = patientBills.filter(bill => bill.status === 'paid').reduce((sum, bill) => sum + bill.amount, 0);
+      
+      if (outstandingEl) outstandingEl.textContent = `$${outstanding.toFixed(2)}`;
+      if (totalPaidEl) totalPaidEl.textContent = `$${totalPaid.toFixed(2)}`;
+      
+      if (patientBills.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #6b7280;">No bills found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = patientBills.map(bill => `
+        <tr>
+          <td>${new Date(bill.date).toLocaleDateString()}</td>
+          <td>${bill.service}</td>
+          <td>${bill.doctorName}</td>
+          <td>$${bill.amount.toFixed(2)}</td>
+          <td><span class="status ${bill.status}">${bill.status.charAt(0).toUpperCase() + bill.status.slice(1)}</span></td>
+          <td>
+            ${bill.status === 'unpaid' ? `<button onclick="payBill('${bill.id}')" class="pay-btn">Pay Now</button>` : 'Paid'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function payBill(billId) {
+      let bills = JSON.parse(localStorage.getItem('hospitalBills') || '[]');
+      const billIndex = bills.findIndex(bill => bill.id === billId);
+      
+      if (billIndex !== -1) {
+        bills[billIndex].status = 'paid';
+        bills[billIndex].paidDate = new Date().toISOString();
+        localStorage.setItem('hospitalBills', JSON.stringify(bills));
+        
+        loadPatientBills();
+        alert('Payment successful! Thank you.');
+      }
+    }
+
+    function loadPatientHistory() {
+      const appointments = getAllAppointments();
+      const doctorId = currentUser.doctorId || getDoctorIdByEmail(currentUser.email);
+      const completedAppointments = appointments.filter(apt => 
+        apt.doctorId === doctorId && apt.status === 'completed'
+      );
+      
+      const tbody = document.getElementById('patientHistoryBody');
+      
+      if (!tbody) return;
+      
+      if (completedAppointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: #6b7280;">No patient history found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = completedAppointments.map(apt => `
+        <tr>
+          <td>${apt.patientName}</td>
+          <td>${new Date(apt.treatmentDate).toLocaleDateString()}</td>
+          <td>${apt.diagnosis || 'N/A'}</td>
+          <td>${apt.treatmentNotes || 'N/A'}</td>
+          <td>${apt.followUpDate ? new Date(apt.followUpDate).toLocaleDateString() : 'None'}</td>
+          <td>
+            <button onclick="viewPatientDetails('${apt.id}')" class="view-btn">View Details</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function viewPatientDetails(appointmentId) {
+      const appointments = getAllAppointments();
+      const appointment = appointments.find(apt => apt.id === appointmentId);
+      
+      if (!appointment) return;
+      
+      const details = `
+        Patient: ${appointment.patientName}
+        Date: ${new Date(appointment.treatmentDate).toLocaleDateString()}
+        Symptoms: ${appointment.symptoms || 'N/A'}
+        Diagnosis: ${appointment.diagnosis || 'N/A'}
+        Treatment: ${appointment.treatmentNotes || 'N/A'}
+        Prescription: ${appointment.prescription || 'N/A'}
+        Vital Signs: ${appointment.vitalSigns ? JSON.stringify(appointment.vitalSigns, null, 2) : 'N/A'}
+        Nurse Notes: ${appointment.nurseNotes || 'N/A'}
+        Allergies: ${appointment.allergies || 'N/A'}
+      `;
+      
+      alert(details);
+    }
+
+    // Calendar and view management
+    let currentCalendarDate = new Date();
+    let currentDoctorCalendarDate = new Date();
+    let currentNurseCalendarDate = new Date();
+
+    function switchView(viewType) {
+      const listView = document.getElementById('listView');
+      const calendarView = document.getElementById('calendarView');
+      const listBtn = document.getElementById('listViewBtn');
+      const calendarBtn = document.getElementById('calendarViewBtn');
+      
+      if (viewType === 'list') {
+        listView.style.display = 'block';
+        calendarView.style.display = 'none';
+        listBtn.classList.add('active');
+        calendarBtn.classList.remove('active');
+      } else {
+        listView.style.display = 'none';
+        calendarView.style.display = 'block';
+        listBtn.classList.remove('active');
+        calendarBtn.classList.add('active');
+        generateCalendar();
+      }
+    }
+
+    function switchDoctorView(viewType) {
+      const listView = document.getElementById('doctorListView');
+      const calendarView = document.getElementById('doctorCalendarView');
+      const listBtn = document.getElementById('doctorListViewBtn');
+      const calendarBtn = document.getElementById('doctorCalendarViewBtn');
+      
+      if (viewType === 'list') {
+        listView.style.display = 'block';
+        calendarView.style.display = 'none';
+        listBtn.classList.add('active');
+        calendarBtn.classList.remove('active');
+      } else {
+        listView.style.display = 'none';
+        calendarView.style.display = 'block';
+        listBtn.classList.remove('active');
+        calendarBtn.classList.add('active');
+        generateDoctorCalendar();
+      }
+    }
+
+    function switchNurseView(viewType) {
+      const listView = document.getElementById('nurseListView');
+      const calendarView = document.getElementById('nurseCalendarView');
+      const listBtn = document.getElementById('nurseListViewBtn');
+      const calendarBtn = document.getElementById('nurseCalendarViewBtn');
+      
+      if (viewType === 'list') {
+        listView.style.display = 'block';
+        calendarView.style.display = 'none';
+        listBtn.classList.add('active');
+        calendarBtn.classList.remove('active');
+      } else {
+        listView.style.display = 'none';
+        calendarView.style.display = 'block';
+        listBtn.classList.remove('active');
+        calendarBtn.classList.add('active');
+        generateNurseCalendar();
+      }
+    }
+
+    function generateCalendar() {
+      const appointments = getAllAppointments();
+      const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      
+      document.getElementById('currentMonth').textContent = 
+        `${monthNames[currentCalendarDate.getMonth()]} ${currentCalendarDate.getFullYear()}`;
+      
+      const firstDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth(), 1);
+      const lastDay = new Date(currentCalendarDate.getFullYear(), currentCalendarDate.getMonth() + 1, 0);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+      
+      let calendarHTML = '<div class="calendar-weekdays">';
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      weekdays.forEach(day => {
+        calendarHTML += `<div class="weekday">${day}</div>`;
+      });
+      calendarHTML += '</div><div class="calendar-days">';
+      
+      for (let i = 0; i < 42; i++) {
+        const currentDate = new Date(startDate);
+        currentDate.setDate(startDate.getDate() + i);
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const dayAppointments = appointments.filter(apt => apt.date === dateStr);
+        
+        const isCurrentMonth = currentDate.getMonth() === currentCalendarDate.getMonth();
+        const isToday = dateStr === new Date().toISOString().split('T')[0];
+        
+        calendarHTML += `
+          <div class="calendar-day ${!isCurrentMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}" 
+               onclick="selectCalendarDate('${dateStr}')">
+            <div class="day-number">${currentDate.getDate()}</div>
+            <div class="day-appointments">
+              ${dayAppointments.slice(0, 3).map(apt => 
+                `<div class="appointment-dot ${apt.status}">${apt.time}</div>`
+              ).join('')}
+              ${dayAppointments.length > 3 ? `<div class="more-appointments">+${dayAppointments.length - 3}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      
+      calendarHTML += '</div>';
+      document.getElementById('calendarGrid').innerHTML = calendarHTML;
+    }
+
+    function generateDoctorCalendar() {
+      const appointments = getAllAppointments();
+      const doctorId = currentUser.doctorId || getDoctorIdByEmail(currentUser.email);
+      const doctorAppointments = appointments.filter(apt => apt.doctorId === doctorId);
+      
+      const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      
+      document.getElementById('doctorCurrentMonth').textContent = 
+        `${monthNames[currentDoctorCalendarDate.getMonth()]} ${currentDoctorCalendarDate.getFullYear()}`;
+      
+      const firstDay = new Date(currentDoctorCalendarDate.getFullYear(), currentDoctorCalendarDate.getMonth(), 1);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+      
+      let calendarHTML = '<div class="calendar-weekdays">';
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      weekdays.forEach(day => {
+        calendarHTML += `<div class="weekday">${day}</div>`;
+      });
+      calendarHTML += '</div><div class="calendar-days">';
+      
+      for (let i = 0; i < 42; i++) {
+        const currentDate = new Date(startDate);
+        currentDate.setDate(startDate.getDate() + i);
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const dayAppointments = doctorAppointments.filter(apt => apt.date === dateStr);
+        
+        const isCurrentMonth = currentDate.getMonth() === currentDoctorCalendarDate.getMonth();
+        const isToday = dateStr === new Date().toISOString().split('T')[0];
+        
+        calendarHTML += `
+          <div class="calendar-day ${!isCurrentMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}" 
+               onclick="selectDoctorCalendarDate('${dateStr}')">
+            <div class="day-number">${currentDate.getDate()}</div>
+            <div class="day-appointments">
+              ${dayAppointments.slice(0, 3).map(apt => 
+                `<div class="appointment-dot ${apt.status}">${apt.time}</div>`
+              ).join('')}
+              ${dayAppointments.length > 3 ? `<div class="more-appointments">+${dayAppointments.length - 3}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      
+      calendarHTML += '</div>';
+      document.getElementById('doctorCalendarGrid').innerHTML = calendarHTML;
+    }
+
+    function generateNurseCalendar() {
+      const appointments = getAllAppointments();
+      const monthNames = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"];
+      
+      document.getElementById('nurseCurrentMonth').textContent = 
+        `${monthNames[currentNurseCalendarDate.getMonth()]} ${currentNurseCalendarDate.getFullYear()}`;
+      
+      const firstDay = new Date(currentNurseCalendarDate.getFullYear(), currentNurseCalendarDate.getMonth(), 1);
+      const startDate = new Date(firstDay);
+      startDate.setDate(startDate.getDate() - firstDay.getDay());
+      
+      let calendarHTML = '<div class="calendar-weekdays">';
+      const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      weekdays.forEach(day => {
+        calendarHTML += `<div class="weekday">${day}</div>`;
+      });
+      calendarHTML += '</div><div class="calendar-days">';
+      
+      for (let i = 0; i < 42; i++) {
+        const currentDate = new Date(startDate);
+        currentDate.setDate(startDate.getDate() + i);
+        const dateStr = currentDate.toISOString().split('T')[0];
+        const dayAppointments = appointments.filter(apt => apt.date === dateStr);
+        
+        const isCurrentMonth = currentDate.getMonth() === currentNurseCalendarDate.getMonth();
+        const isToday = dateStr === new Date().toISOString().split('T')[0];
+        
+        calendarHTML += `
+          <div class="calendar-day ${!isCurrentMonth ? 'other-month' : ''} ${isToday ? 'today' : ''}" 
+               onclick="selectNurseCalendarDate('${dateStr}')">
+            <div class="day-number">${currentDate.getDate()}</div>
+            <div class="day-appointments">
+              ${dayAppointments.slice(0, 3).map(apt => 
+                `<div class="appointment-dot ${apt.status}">${apt.time}</div>`
+              ).join('')}
+              ${dayAppointments.length > 3 ? `<div class="more-appointments">+${dayAppointments.length - 3}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }
+      
+      calendarHTML += '</div>';
+      document.getElementById('nurseCalendarGrid').innerHTML = calendarHTML;
+    }
+
+    function changeMonth(direction) {
+      currentCalendarDate.setMonth(currentCalendarDate.getMonth() + direction);
+      generateCalendar();
+    }
+
+    function changeDoctorMonth(direction) {
+      currentDoctorCalendarDate.setMonth(currentDoctorCalendarDate.getMonth() + direction);
+      generateDoctorCalendar();
+    }
+
+    function changeNurseMonth(direction) {
+      currentNurseCalendarDate.setMonth(currentNurseCalendarDate.getMonth() + direction);
+      generateNurseCalendar();
+    }
+
+    function selectCalendarDate(dateStr) {
+      document.getElementById('staffDatePicker').value = dateStr;
+      filterStaffAppointments();
+      switchView('list');
+    }
+
+    function selectDoctorCalendarDate(dateStr) {
+      document.getElementById('doctorDatePicker').value = dateStr;
+      filterDoctorAppointments();
+      switchDoctorView('list');
+    }
+
+    function selectNurseCalendarDate(dateStr) {
+      document.getElementById('nurseDatePicker').value = dateStr;
+      filterNurseAppointments();
+      switchNurseView('list');
+    }
+
+    // Enhanced filtering functions
+    function filterStaffAppointments() {
+      const appointments = getAllAppointments();
+      let filteredAppointments = appointments;
+      
+      const dateFilter = document.getElementById('staffDateFilter')?.value || 'all';
+      const statusFilter = document.getElementById('staffStatusFilter')?.value || 'all';
+      const datePicker = document.getElementById('staffDatePicker')?.value;
+      
+      // Apply date filtering
+      if (datePicker) {
+        filteredAppointments = filteredAppointments.filter(apt => apt.date === datePicker);
+      } else if (dateFilter !== 'all') {
+        const today = new Date().toISOString().split('T')[0];
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+        
+        switch(dateFilter) {
+          case 'today':
+            filteredAppointments = filteredAppointments.filter(apt => apt.date === today);
+            break;
+          case 'tomorrow':
+            filteredAppointments = filteredAppointments.filter(apt => apt.date === tomorrow);
+            break;
+          case 'week':
+            const weekStart = new Date();
+            weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            filteredAppointments = filteredAppointments.filter(apt => {
+              const aptDate = new Date(apt.date);
+              return aptDate >= weekStart && aptDate <= weekEnd;
+            });
+            break;
+          case 'month':
+            const monthStart = new Date();
+            monthStart.setDate(1);
+            const monthEnd = new Date(monthStart);
+            monthEnd.setMonth(monthStart.getMonth() + 1);
+            monthEnd.setDate(0);
+            filteredAppointments = filteredAppointments.filter(apt => {
+              const aptDate = new Date(apt.date);
+              return aptDate >= monthStart && aptDate <= monthEnd;
+            });
+            break;
+        }
+      }
+      
+      // Apply status filtering
+      if (statusFilter !== 'all') {
+        filteredAppointments = filteredAppointments.filter(apt => apt.status === statusFilter);
+      }
+      
+      const tbody = document.getElementById('staffAppointmentsTable');
+      
+      if (!tbody) return;
+      
+      if (filteredAppointments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: #6b7280;">No appointments found</td></tr>';
+        return;
+      }
+      
+      tbody.innerHTML = filteredAppointments.map(apt => `
+        <tr onclick="showPatientDetails('${apt.patientId}', '${apt.id}')" style="cursor: pointer;">
+          <td>${new Date(apt.date).toLocaleDateString()}</td>
+          <td>${apt.time}</td>
+          <td>${apt.patientName}</td>
+          <td>${apt.doctorName}</td>
+          <td>${apt.type}</td>
+          <td><span class="status ${apt.approvalStatus?.staff || 'pending'}">${(apt.approvalStatus?.staff || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.staff || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.doctor || 'pending'}">${(apt.approvalStatus?.doctor || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.doctor || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.nurse || 'pending'}">${(apt.approvalStatus?.nurse || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.nurse || 'pending').slice(1)}</span></td>
+          <td><span class="status ${apt.approvalStatus?.overall || 'pending'}">${(apt.approvalStatus?.overall || 'pending').charAt(0).toUpperCase() + (apt.approvalStatus?.overall || 'pending').slice(1)}</span></td>
+          <td onclick="event.stopPropagation();">
+            ${apt.approvalStatus?.staff === 'pending' ? 
+              `<button onclick="approveAppointment('${apt.id}', 'staff', 'approved')" class="approve-btn">Approve</button>
+               <button onclick="approveAppointment('${apt.id}', 'staff', 'rejected')" class="reject-btn">Reject</button>` :
+              `<span class="approval-status">${apt.approvalStatus?.staff}</span>`
+            }
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Patient details and management
+    function showPatientDetails(patientId, appointmentId) {
+      const appointments = getAllAppointments();
+      const appointment = appointments.find(apt => apt.id === appointmentId);
+      const patientAppointments = appointments.filter(apt => apt.patientId === patientId);
+      
+      if (!appointment) return;
+      
+      const patientDetailsSection = document.getElementById('patientDetailsSection');
+      const patientDetailsName = document.getElementById('patientDetailsName');
+      const patientDetailsContent = document.getElementById('patientDetailsContent');
+      
+      patientDetailsName.textContent = `${appointment.patientName} - Patient Details`;
+      
+      const detailsHTML = `
+        <div class="patient-info-grid">
+          <div class="patient-basic-info">
+            <h5>Basic Information</h5>
+            <p><strong>Name:</strong> ${appointment.patientName}</p>
+            <p><strong>Email:</strong> ${appointment.patientId}</p>
+            <p><strong>Current Appointment:</strong> ${new Date(appointment.date).toLocaleDateString()} at ${appointment.time}</p>
+            <p><strong>Doctor:</strong> ${appointment.doctorName}</p>
+            <p><strong>Type:</strong> ${appointment.type}</p>
+            <p><strong>Status:</strong> <span class="status ${appointment.status}">${appointment.status}</span></p>
+            <p><strong>Approval Status:</strong> <span class="status ${appointment.approvalStatus?.overall || 'pending'}">${(appointment.approvalStatus?.overall || 'pending').charAt(0).toUpperCase() + (appointment.approvalStatus?.overall || 'pending').slice(1)}</span></p>
+            ${appointment.symptoms ? `<p><strong>Symptoms:</strong> ${appointment.symptoms}</p>` : ''}
+          </div>
+          
+          ${appointment.vitalSigns ? `
+            <div class="vital-signs-info">
+              <h5>Latest Vital Signs</h5>
+              <div class="vitals-grid">
+                <p><strong>Blood Pressure:</strong> ${appointment.vitalSigns.bloodPressure || 'N/A'}</p>
+                <p><strong>Heart Rate:</strong> ${appointment.vitalSigns.heartRate || 'N/A'} bpm</p>
+                <p><strong>Temperature:</strong> ${appointment.vitalSigns.temperature || 'N/A'}°F</p>
+                <p><strong>Weight:</strong> ${appointment.vitalSigns.weight || 'N/A'} kg</p>
+                <p><strong>Height:</strong> ${appointment.vitalSigns.height || 'N/A'} cm</p>
+                <p><strong>Oxygen Saturation:</strong> ${appointment.vitalSigns.oxygenSaturation || 'N/A'}%</p>
+              </div>
+            </div>
+          ` : ''}
+          
+          ${appointment.diagnosis ? `
+            <div class="treatment-info">
+              <h5>Treatment Information</h5>
+              <p><strong>Diagnosis:</strong> ${appointment.diagnosis}</p>
+              <p><strong>Treatment:</strong> ${appointment.treatmentNotes}</p>
+              <p><strong>Prescription:</strong> ${appointment.prescription}</p>
+              ${appointment.followUpDate ? `<p><strong>Follow-up:</strong> ${new Date(appointment.followUpDate).toLocaleDateString()}</p>` : ''}
+            </div>
+          ` : ''}
+          
+          ${appointment.nurseNotes ? `
+            <div class="nurse-notes">
+              <h5>Nurse Notes</h5>
+              <p>${appointment.nurseNotes}</p>
+              ${appointment.allergies ? `<p><strong>Allergies:</strong> ${appointment.allergies}</p>` : ''}
+            </div>
+          ` : ''}
+          
+          ${appointment.approvalHistory && appointment.approvalHistory.length > 0 ? `
+            <div class="approval-history">
+              <h5>Approval History</h5>
+              <div class="approval-timeline">
+                ${appointment.approvalHistory.map(approval => `
+                  <div class="approval-item">
+                    <div class="approval-role">${approval.role.charAt(0).toUpperCase() + approval.role.slice(1)}</div>
+                    <div class="approval-decision ${approval.decision}">${approval.decision}</div>
+                    <div class="approval-approver">by ${approval.approver}</div>
+                    <div class="approval-time">${new Date(approval.timestamp).toLocaleString()}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+        
+        <div class="appointment-history">
+          <h5>Appointment History</h5>
+          <div class="history-list">
+            ${patientAppointments.map(apt => `
+              <div class="history-item">
+                <div class="history-date">${new Date(apt.date).toLocaleDateString()}</div>
+                <div class="history-details">
+                  <p><strong>${apt.doctorName}</strong> - ${apt.type}</p>
+                  <p class="status ${apt.status}">${apt.status}</p>
+                  ${apt.diagnosis ? `<p><em>${apt.diagnosis}</em></p>` : ''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      
+      patientDetailsContent.innerHTML = detailsHTML;
+      patientDetailsSection.style.display = 'block';
+      patientDetailsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closePatientDetails() {
+      document.getElementById('patientDetailsSection').style.display = 'none';
+    }
+
+    function loadPatientsGrid() {
+      const appointments = getAllAppointments();
+      const uniquePatients = {};
+      
+      appointments.forEach(apt => {
+        if (!uniquePatients[apt.patientId]) {
+          uniquePatients[apt.patientId] = {
+            id: apt.patientId,
+            name: apt.patientName,
+            lastVisit: apt.date,
+            totalVisits: 1,
+            lastDoctor: apt.doctorName,
+            status: apt.status
+          };
+        } else {
+          uniquePatients[apt.patientId].totalVisits++;
+          if (new Date(apt.date) > new Date(uniquePatients[apt.patientId].lastVisit)) {
+            uniquePatients[apt.patientId].lastVisit = apt.date;
+            uniquePatients[apt.patientId].lastDoctor = apt.doctorName;
+            uniquePatients[apt.patientId].status = apt.status;
+          }
+        }
+      });
+      
+      const patientsGrid = document.getElementById('patientsGrid');
+      if (!patientsGrid) return;
+      
+      const patientsArray = Object.values(uniquePatients);
+      
+      patientsGrid.innerHTML = patientsArray.map(patient => `
+        <div class="patient-card" onclick="showPatientDetails('${patient.id}', '')">
+          <div class="patient-avatar">👤</div>
+          <h4>${patient.name}</h4>
+          <p class="patient-stats">
+            <span>Total Visits: ${patient.totalVisits}</span>
+            <span>Last Visit: ${new Date(patient.lastVisit).toLocaleDateString()}</span>
+          </p>
+          <p class="last-doctor">Last seen by: ${patient.lastDoctor}</p>
+          <span class="status ${patient.status}">${patient.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function searchPatients() {
+      const searchTerm = document.getElementById('patientSearch').value.toLowerCase();
+      const patientCards = document.querySelectorAll('.patient-card');
+      
+      patientCards.forEach(card => {
+        const patientName = card.querySelector('h4').textContent.toLowerCase();
+        if (patientName.includes(searchTerm)) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
     // Initialize dashboard when page loads
-    document.addEventListener('DOMContentLoaded', initializeDashboard);
+    document.addEventListener('DOMContentLoaded', function() {
+      initializeDashboard();
+      
+      // Load appointments based on user role
+      setTimeout(() => {
+        if (userRole === 'patient') {
+          loadPatientAppointments();
+          loadPatientBills();
+        } else if (userRole === 'staff') {
+          loadStaffAppointments();
+          loadPatientsGrid();
+        } else if (userRole === 'doctor') {
+          loadDoctorAppointments();
+          loadPatientHistory();
+        } else if (userRole === 'nurse') {
+          loadNurseAppointments();
+        }
+      }, 100);
+    });
   </script>
 </body>
 </html>
